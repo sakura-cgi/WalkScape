@@ -156,4 +156,9 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: bfa6c05e3e74fca4d87fc0a8e6615451, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: '::'
+  m_EditorClassIdentifier: Assembly-CSharp::Sc_Point
+  xIndex: 0
+  zIndex: 0
+  amplitude: 3
+  frequency: 3
+  decay: 0.5

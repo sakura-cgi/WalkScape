@@ -14,6 +14,8 @@ public class Sc_GridGen : MonoBehaviour
     [Header("Grid")]
     [SerializeField] private float spacing = 0.2f;
 
+    [Space(30f)]
+
     [Header("Debug")]
     [SerializeField] private bool autoUpdateGrid = false;
     [SerializeField] private bool showGridInfo = true;

@@ -270,6 +270,8 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: '::'
   targetCamera: {fileID: 330585545}
+  inputStrength: 1
+  drawRay: 0
 --- !u!1 &341139306
 GameObject:
   m_ObjectHideFlags: 0

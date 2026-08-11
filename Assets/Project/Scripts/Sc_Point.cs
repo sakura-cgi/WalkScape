@@ -6,7 +6,21 @@ public class Sc_Point : MonoBehaviour
     public int xIndex;
     public int zIndex;
 
-    private float currentHeight;
+    //キャリブレーション時の元の高さ
+    private float baseHeight;
+    //現在の高さオフセット
+    private float currentOffset;
+
+    //波の経過時間
+    private float waveTime;
+    //波が動いているか
+    private bool isWaving;
+    //波の設定
+    [SerializeField] private float amplitude = 3.0f; //振幅
+    [SerializeField] private float frequency = 3.0f;　//周波数
+    [SerializeField] private float decay = 0.5f; //減衰率
+    private float waveStrength; //波の強さ
+
 
     /*
     //=====Unity=====
@@ -17,12 +31,17 @@ public class Sc_Point : MonoBehaviour
         
     }
 
+    */
+
     // Update is called once per frame
     void Update()
     {
-        
+        if(isWaving)
+        {
+            UpdateWave();
+        }
     }
-    */
+    
     //=====Public=====
 
     //Pointのインデックスを初期化、各Pointの命名
@@ -32,19 +51,66 @@ public class Sc_Point : MonoBehaviour
         zIndex = z;
 
         gameObject.name = $"Point({x},{z})";
+
+        baseHeight = transform.localPosition.y;
     }
 
-    //Pointの高さを設定
-    public void SetHeight(float height)
+    //Pointが選択されたときの処理
+    public void Selected(float strength)
     {
-        currentHeight = height;
-
-        transform.position = new Vector3(
-            transform.position.x,
-            currentHeight,
-            transform.position.z
+        Debug.Log(
+            $"{name} selected! \n" +
+            $"Strength : {strength}"
         );
+
+        StartWave(strength);
     }
+
+
+    // 波を開始
+    public void StartWave(float strength)
+    {
+        waveTime = 0f;
+        waveStrength = strength;
+        isWaving = true;
+    }
+
 
     //=====Private=====
+
+    private void UpdateWave()
+    {
+        waveTime += Time.deltaTime;
+
+        // 振動
+        float wave = Mathf.Sin(waveTime * frequency);
+
+        // 時間経過による減衰
+        float damping = Mathf.Exp(-decay * waveTime);
+
+        // 最終的なオフセット
+        currentOffset =
+            wave 
+            * amplitude 
+            * waveStrength
+            * damping;
+
+        // BaseHeight + Offset
+        Vector3 position = transform.localPosition;
+        position.y = baseHeight + currentOffset;
+        transform.localPosition = position;
+
+        // 小さくなったら終了
+        if (Mathf.Abs(currentOffset) < 0.001f)
+        {
+            currentOffset = 0f;
+
+            position.y = baseHeight;
+            transform.localPosition = position;
+
+            isWaving = false;
+        }
+    }
+
+
 }
