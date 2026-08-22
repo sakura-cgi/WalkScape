@@ -271,6 +271,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: '::'
   targetCamera: {fileID: 330585545}
   inputStrength: 1
+  rippleManager: {fileID: 1464856241}
   drawRay: 0
 --- !u!1 &341139306
 GameObject:
@@ -306,6 +307,7 @@ MonoBehaviour:
   pointsParent: {fileID: 526602581}
   pointPrefab: {fileID: 6532814349534755537, guid: fe9ce276d02a9a648a7c76420657f7a5, type: 3}
   spacing: 0.2
+  ripple: {fileID: 1464856240}
   autoUpdateGrid: 1
   showGridInfo: 1
 --- !u!4 &341139308
@@ -324,6 +326,7 @@ Transform:
   - {fileID: 387642687}
   - {fileID: 888908442}
   - {fileID: 526602581}
+  - {fileID: 1464856239}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &387642686
@@ -761,6 +764,66 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 888908441}
   m_Mesh: {fileID: 10206, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!1 &1464856238
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1464856239}
+  - component: {fileID: 1464856240}
+  - component: {fileID: 1464856241}
+  m_Layer: 0
+  m_Name: RippleController
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1464856239
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1464856238}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 341139308}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1464856240
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1464856238}
+  m_Enabled: 0
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9bc6354be5d2fca439ec1efa97d52c14, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: '::'
+  waveSpeed: 1
+--- !u!114 &1464856241
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1464856238}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ec66fb0f57b58f640b06670cc07e9a54, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: '::'
+  pointsParent: {fileID: 526602581}
+  ripplePrefab: {fileID: 3566004616826340006, guid: e0dfabccd43abeb45b6fc37e0ce51524, type: 3}
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0

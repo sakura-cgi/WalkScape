@@ -9,6 +9,9 @@ public class Sc_PointSelector : MonoBehaviour
     [Header("Strength")]
     [SerializeField, Min(0f)] private float inputStrength = 1.0f;
 
+    [Header("Mode")]
+    [SerializeField] private Sc_RippleManager rippleManager;
+
     [Space(30f)]
 
     [Header("Debug")]
@@ -43,7 +46,6 @@ public class Sc_PointSelector : MonoBehaviour
     {
         // マウス位置からRayを作成
         Ray ray = targetCamera.ScreenPointToRay(Mouse.current.position.ReadValue());
-        Physics.Raycast(ray);
 
         if (Physics.Raycast(ray, out RaycastHit hit))
         {
@@ -51,7 +53,7 @@ public class Sc_PointSelector : MonoBehaviour
 
             if (point != null)
             {
-                point.Selected(inputStrength);
+                rippleManager.StartRipple(point, inputStrength);
             }
         }
 

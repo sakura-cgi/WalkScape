@@ -17,7 +17,7 @@ public class Sc_Point : MonoBehaviour
     private bool isWaving;
     //”g‚Ìİ’è
     [SerializeField] private float amplitude = 3.0f; //U•
-    [SerializeField] private float frequency = 3.0f;@//ü”g”
+    [SerializeField] private float frequency = 0.5f; //ü”g”
     [SerializeField] private float decay = 0.5f; //Œ¸Š—¦
     private float waveStrength; //”g‚Ì‹­‚³
 
@@ -82,8 +82,8 @@ public class Sc_Point : MonoBehaviour
     {
         waveTime += Time.deltaTime;
 
-        // U“®
-        float wave = Mathf.Sin(waveTime * frequency);
+        // U“®@ˆê•bŠÔ‚Éfrequency‰ñU“®‚·‚é
+        float wave = Mathf.Sin(waveTime * frequency * Mathf.PI * 2f);
 
         // ŠÔŒo‰ß‚É‚æ‚éŒ¸Š
         float damping = Mathf.Exp(-decay * waveTime);

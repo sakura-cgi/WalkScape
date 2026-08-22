@@ -160,5 +160,5 @@ MonoBehaviour:
   xIndex: 0
   zIndex: 0
   amplitude: 3
-  frequency: 3
+  frequency: 0.5
   decay: 0.5

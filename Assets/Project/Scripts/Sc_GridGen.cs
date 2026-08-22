@@ -14,6 +14,9 @@ public class Sc_GridGen : MonoBehaviour
     [Header("Grid")]
     [SerializeField] private float spacing = 0.2f;
 
+    [Header("Ripple")]
+    [SerializeField] private Sc_Ripple ripple;
+
     [Space(30f)]
 
     [Header("Debug")]
