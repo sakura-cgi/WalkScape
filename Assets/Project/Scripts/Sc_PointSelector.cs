@@ -7,7 +7,8 @@ public class Sc_PointSelector : MonoBehaviour
     [SerializeField] private Camera targetCamera;
 
     [Header("Strength")]
-    [SerializeField, Min(0f)] private float inputStrength = 1.0f;
+    [SerializeField, Range(0f, 1f)]
+    private float inputStrength = 1.0f;
 
     [Header("Mode")]
     [SerializeField] private Sc_RippleManager rippleManager;

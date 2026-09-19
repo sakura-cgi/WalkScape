@@ -9,7 +9,11 @@ public class Sc_Point : MonoBehaviour
     //キャリブレーション時の元の高さ
     private float baseHeight;
     //現在の高さオフセット
-    private float currentOffset;
+    private float waveOffset;
+    //全体の高さオフセット
+    private float totalOffset;
+
+
 
     //波の経過時間
     private float waveTime;
@@ -66,7 +70,6 @@ public class Sc_Point : MonoBehaviour
         StartWave(strength);
     }
 
-
     // 波を開始
     public void StartWave(float strength)
     {
@@ -75,6 +78,28 @@ public class Sc_Point : MonoBehaviour
         isWaving = true;
     }
 
+    //Offset
+    public float GetWaveOffset()
+    {
+        return waveOffset;
+    }
+
+    public void ResetOffset()
+    {
+        totalOffset = 0f;
+    }
+
+    public void AddOffset(float offset)
+    {
+        totalOffset += offset;
+    }
+
+    public void ApplyOffset()
+    {
+        Vector3 position = transform.localPosition;
+        position.y = baseHeight + totalOffset;
+        transform.localPosition = position;
+    }
 
     //=====Private=====
 
@@ -89,24 +114,17 @@ public class Sc_Point : MonoBehaviour
         float damping = Mathf.Exp(-decay * waveTime);
 
         // 最終的なオフセット
-        currentOffset =
-            wave 
-            * amplitude 
+        waveOffset =
+            wave
+            * amplitude
             * waveStrength
             * damping;
 
-        // BaseHeight + Offset
-        Vector3 position = transform.localPosition;
-        position.y = baseHeight + currentOffset;
-        transform.localPosition = position;
 
         // 小さくなったら終了
-        if (Mathf.Abs(currentOffset) < 0.001f)
+        if (Mathf.Abs(waveOffset) < 0.001f)
         {
-            currentOffset = 0f;
-
-            position.y = baseHeight;
-            transform.localPosition = position;
+            waveOffset = 0f;
 
             isWaving = false;
         }

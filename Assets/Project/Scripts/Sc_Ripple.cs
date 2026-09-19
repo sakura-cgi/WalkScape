@@ -20,13 +20,21 @@ public class Sc_Ripple : MonoBehaviour
 
     private float waveStrength;
 
+    [Header("Wave")]
+    [SerializeField] private float amplitude = 3.0f;
+    [SerializeField] private float frequency = 0.5f;
+    [SerializeField] private float decay = 0.5f;
+    [SerializeField] private float stopThreshold = 0.01f;
+
+    private Dictionary<Sc_Point, float> offsets
+    = new Dictionary<Sc_Point, float>();
+
     private float endTime;
 
     private Dictionary<Sc_Point, float> arrivalTimes
         = new Dictionary<Sc_Point, float>();
 
-    private HashSet<Sc_Point> activatedPoints
-    = new HashSet<Sc_Point>();
+
 
     //=====Unity=====
     private void Update()
@@ -36,17 +44,40 @@ public class Sc_Ripple : MonoBehaviour
 
         rippleTime += Time.deltaTime;
 
+        //Debug.Log($"Ripple Time : {rippleTime:F2}s");
+
         foreach (var pair in arrivalTimes)
         {
             Sc_Point point = pair.Key;
             float arrivalTime = pair.Value;
 
-            if (rippleTime >= arrivalTime &&
-            !activatedPoints.Contains(point))
+            if (rippleTime >= arrivalTime)
             {
-                point.StartWave(waveStrength);
+                float waveTime = rippleTime - arrivalTime;
+               
+                //振動
+                float wave = Mathf.Sin(
+                        waveTime * frequency * Mathf.PI * 2f
+                    );
 
-                activatedPoints.Add(point);
+                //減衰
+                float damping = Mathf.Exp(-decay * waveTime);
+
+                //最終的なオフセット
+                float offset = 
+                    wave
+                    * amplitude
+                    * waveStrength
+                    * damping;
+
+                offsets[point] = offset;
+
+                /*
+                if (point == sourcePoint)
+                {
+                    Debug.Log($"{point.name} : {offset:F3}");
+                }
+                */
             }
         }
 
@@ -57,6 +88,16 @@ public class Sc_Ripple : MonoBehaviour
     }
 
     //=====Public=====
+
+    public float GetOffset(Sc_Point point)
+    {
+        if (offsets.TryGetValue(point, out float offset))
+        {
+            return offset;
+        }
+
+        return 0f;
+    }
 
     // Grid生成後に呼び出す
     public void Initialize(
@@ -81,7 +122,7 @@ public class Sc_Ripple : MonoBehaviour
 
         waveStrength = strength;
 
-        activatedPoints.Clear();
+        offsets.Clear();
 
         rippleTime = 0f;
         isRippling = true;
@@ -91,10 +132,9 @@ public class Sc_Ripple : MonoBehaviour
             $"Strength : {strength}"
             );
 
-        sourcePoint.StartWave(strength);
-
         CalculateDistances();
     }
+
 
     //=====Private=====
 
@@ -120,12 +160,24 @@ public class Sc_Ripple : MonoBehaviour
                 maxArrivalTime = arrivalTime;
             }
 
-            endTime = maxArrivalTime + 5f;
-
             //Debug.Log(
             //    $"{point.name} : {distance:F2}m"
             //);
         }
+
+        // 波が十分小さくなるまでの時間
+        float initialAmplitude = amplitude * waveStrength;
+
+        float decayTime = 0f;
+
+        if (initialAmplitude > stopThreshold)
+        {
+            decayTime =
+                -Mathf.Log(stopThreshold / initialAmplitude)
+                / decay;
+        }
+
+        endTime = maxArrivalTime + decayTime;
     }
 
 }
