@@ -17,11 +17,18 @@ public class Sc_GridGen : MonoBehaviour
     [Header("Ripple")]
     [SerializeField] private Sc_Ripple ripple;
 
+    [Header("Surface")]
+    [SerializeField] private Sc_MeshSurface meshSurface;
+
     [Space(30f)]
 
     [Header("Debug")]
     [SerializeField] private bool autoUpdateGrid = false;
     [SerializeField] private bool showGridInfo = true;
+
+    [Header("Debug Display")]
+    [SerializeField] private bool showPoints = true;
+
 
     // フィールド境界情報
     private float minX;
@@ -61,6 +68,8 @@ public class Sc_GridGen : MonoBehaviour
     }
     private void Update()
     {
+        UpdatePointVisibility();
+
         if (!autoUpdateGrid)
             return;
 
@@ -98,6 +107,12 @@ public class Sc_GridGen : MonoBehaviour
         CalculateGridInfo();
         ClearGrid();
         CreatePoints();
+
+        // Point生成完了後にMeshを再構築
+        if (meshSurface != null)
+        {
+            meshSurface.RebuildFromPoints(pointsParent);
+        }
     }
 
     // 生成したPointを削除
@@ -165,4 +180,22 @@ public class Sc_GridGen : MonoBehaviour
 
 
     }
+
+    private void UpdatePointVisibility()
+    {
+        if (pointsParent == null)
+            return;
+
+        foreach (Transform child in pointsParent)
+        {
+            Renderer[] renderers =
+                child.GetComponentsInChildren<Renderer>();
+
+            foreach (Renderer renderer in renderers)
+            {
+                renderer.enabled = showPoints;
+            }
+        }
+    }
+
 }
