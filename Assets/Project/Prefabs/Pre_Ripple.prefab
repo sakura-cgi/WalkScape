@@ -44,5 +44,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 9bc6354be5d2fca439ec1efa97d52c14, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Sc_Ripple
-  pointsParent: {fileID: 0}
   waveSpeed: 1
+  amplitude: 0.95
+  frequency: 0.5
+  decay: 0.5
+  stopThreshold: 0.01

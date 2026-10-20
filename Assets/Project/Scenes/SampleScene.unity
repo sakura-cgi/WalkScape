@@ -307,7 +307,7 @@ MonoBehaviour:
   pointsParent: {fileID: 526602581}
   pointPrefab: {fileID: 6532814349534755537, guid: fe9ce276d02a9a648a7c76420657f7a5, type: 3}
   spacing: 0.2
-  ripple: {fileID: 1464856240}
+  ripple: {fileID: 0}
   meshSurface: {fileID: 1038623635}
   autoUpdateGrid: 1
   showGridInfo: 1
@@ -777,7 +777,6 @@ GameObject:
   - component: {fileID: 1038623634}
   - component: {fileID: 1038623633}
   - component: {fileID: 1038623632}
-  - component: {fileID: 1038623631}
   - component: {fileID: 1038623635}
   m_Layer: 0
   m_Name: SurfaceManager
@@ -786,24 +785,6 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!114 &1038623631
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1038623630}
-  m_Enabled: 0
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: eff081b6348a8fe44bd0b3fd319c3f39, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::Sc_MeshSurfaceTest
-  resolution: 50
-  spacing: 0.2
-  animateWave: 0
-  amplitude: 0.5
-  frequency: 2
-  speed: 2
 --- !u!23 &1038623632
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -898,7 +879,6 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 1464856239}
-  - component: {fileID: 1464856240}
   - component: {fileID: 1464856241}
   m_Layer: 0
   m_Name: RippleController
@@ -922,23 +902,6 @@ Transform:
   m_Children: []
   m_Father: {fileID: 341139308}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &1464856240
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1464856238}
-  m_Enabled: 0
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 9bc6354be5d2fca439ec1efa97d52c14, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: '::'
-  waveSpeed: 1
-  amplitude: 3
-  frequency: 0.5
-  decay: 0.5
-  stopThreshold: 0.01
 --- !u!114 &1464856241
 MonoBehaviour:
   m_ObjectHideFlags: 0
