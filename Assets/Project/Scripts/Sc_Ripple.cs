@@ -21,10 +21,14 @@ public class Sc_Ripple : MonoBehaviour
     private float waveStrength;
 
     [Header("Wave")]
-    [SerializeField] private float amplitude = 3.0f;
+    [SerializeField] private float amplitude = 2.0f;
     [SerializeField] private float frequency = 0.5f;
-    [SerializeField] private float decay = 0.5f;
-    [SerializeField] private float stopThreshold = 0.01f;
+    [SerializeField] private float decay = 0.3f;
+    [SerializeField] private float stopThreshold = 0.005f;
+
+    [Header("Distance Attenuation")]
+    [SerializeField, Min(0f)]
+    private float distanceDecay = 0.3f;
 
     private Dictionary<Sc_Point, float> offsets
     = new Dictionary<Sc_Point, float>();
@@ -60,15 +64,24 @@ public class Sc_Ripple : MonoBehaviour
                         waveTime * frequency * Mathf.PI * 2f
                     );
 
-                //減衰
-                float damping = Mathf.Exp(-decay * waveTime);
+                // 時間減衰：到達後の振動を徐々に収束させる
+                float timeDamping = Mathf.Exp(-decay * waveTime);
 
-                //最終的なオフセット
-                float offset = 
+                // 距離減衰：波紋の発生地点から遠いほど弱くする
+                float distance = Vector3.Distance(
+                    sourcePoint.transform.position,
+                    point.transform.position
+                );
+
+                float distanceDamping = Mathf.Exp(-distanceDecay * distance);
+
+                // 最終的なオフセット
+                float offset =
                     wave
                     * amplitude
                     * waveStrength
-                    * damping;
+                    * timeDamping
+                    * distanceDamping;
 
                 offsets[point] = offset;
 
@@ -111,7 +124,8 @@ public class Sc_Ripple : MonoBehaviour
 
         rippleManager = manager;
 
-        Debug.Log($"Ripple : {points.Length} Points detected.");
+        
+        //Debug.Log($"Ripple : {points.Length} Points detected.");
     }
 
 
@@ -138,11 +152,12 @@ public class Sc_Ripple : MonoBehaviour
 
     //=====Private=====
 
+
     private void CalculateDistances()
     {
         arrivalTimes.Clear();
 
-        float maxArrivalTime = 0f;
+        float maxEndTime = 0f;
 
         foreach (Sc_Point point in points)
         {
@@ -151,33 +166,37 @@ public class Sc_Ripple : MonoBehaviour
                 point.transform.position
             );
 
+            // 波がPointへ到達するまでの時間
             float arrivalTime = distance / waveSpeed;
-
             arrivalTimes.Add(point, arrivalTime);
 
-            if (arrivalTime > maxArrivalTime)
+            // 距離減衰後の到達時点の振幅
+            float initialAmplitude =
+                amplitude
+                * waveStrength
+                * Mathf.Exp(-distanceDecay * distance);
+
+            // 閾値以下なら、到達時点で終了扱い
+            float decayTime = 0f;
+
+            if (initialAmplitude > stopThreshold && decay > 0f)
             {
-                maxArrivalTime = arrivalTime;
+                decayTime =
+                    Mathf.Log(initialAmplitude / stopThreshold)
+                    / decay;
             }
 
-            //Debug.Log(
-            //    $"{point.name} : {distance:F2}m"
-            //);
+            // このPointの振幅が閾値以下になる時刻
+            float pointEndTime = arrivalTime + decayTime;
+
+            if (pointEndTime > maxEndTime)
+            {
+                maxEndTime = pointEndTime;
+            }
         }
 
-        // 波が十分小さくなるまでの時間
-        float initialAmplitude = amplitude * waveStrength;
+        endTime = maxEndTime;
 
-        float decayTime = 0f;
-
-        if (initialAmplitude > stopThreshold)
-        {
-            decayTime =
-                -Mathf.Log(stopThreshold / initialAmplitude)
-                / decay;
-        }
-
-        endTime = maxArrivalTime + decayTime;
+        //Debug.Log($"Ripple End Time: {endTime:F2}s");
     }
-
 }
