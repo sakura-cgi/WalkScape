@@ -43,10 +43,10 @@ public class Sc_RippleManager : MonoBehaviour
 
     public void StartRipple(Sc_Point point, float strength)
     {
-        Debug.Log(
-            $"Create Ripple : {point.name}\n" +
-            $"Strength : {strength}"
-        );
+        //Debug.Log(
+        //    $"Create Ripple : {point.name}\n" +
+        //    $"Strength : {strength}"
+        //);
 
         Sc_Ripple ripple = Instantiate(
             ripplePrefab,
