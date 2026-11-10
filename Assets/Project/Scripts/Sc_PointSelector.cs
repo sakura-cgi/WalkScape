@@ -30,6 +30,10 @@ public class Sc_PointSelector : MonoBehaviour
     // Update is called once per frame
     private void Update()
     {
+        if (targetCamera == null || !targetCamera.isActiveAndEnabled
+            || rippleManager == null || !rippleManager.CanStartRipple || Mouse.current == null)
+            return;
+
         if (Mouse.current.leftButton.wasPressedThisFrame)
         {
             SelectPoint();

@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -12,13 +13,62 @@ public class Sc_RippleManager : MonoBehaviour
 
     private List<Sc_Ripple> ripples = new List<Sc_Ripple>();
 
-    private Sc_Point[] points;
+    private Sc_Point[] points = Array.Empty<Sc_Point>();
 
     private int nextRippleId = 0;
 
-    private void Start()
+    private const int MaxRipples = 10;
+    private bool gridChangePending;
+
+    public bool HasActiveRipples => ripples.Count > 0;
+    public bool CanStartRipple => points.Length > 0 && !gridChangePending && ripples.Count < MaxRipples;
+
+    public void SetGridChangePending(bool pending)
     {
-        points = pointsParent.GetComponentsInChildren<Sc_Point>();
+        gridChangePending = pending;
+    }
+
+    public void BeginGridRebuild()
+    {
+        gridChangePending = true;
+        foreach (Sc_Ripple ripple in ripples)
+        {
+            // Stop Update immediately because Destroy runs at the end of the frame.
+            ripple.enabled = false;
+            Destroy(ripple.gameObject);
+        }
+
+        ripples.Clear();
+        points = Array.Empty<Sc_Point>();
+    }
+
+    public void SetGridPoints(Transform parent, Sc_Point[] gridPoints)
+    {
+        pointsParent = parent;
+        points = gridPoints;
+    }
+
+    public Sc_Point FindClosestPointXZ(float x, float z)
+    {
+        Sc_Point closest = null;
+        float bestDistance = float.PositiveInfinity;
+        foreach (Sc_Point point in points)
+        {
+            if (point == null)
+                continue;
+
+            Vector3 position = point.transform.position;
+            float dx = position.x - x;
+            float dz = position.z - z;
+            float distance = dx * dx + dz * dz;
+            if (distance < bestDistance)
+            {
+                closest = point;
+                bestDistance = distance;
+            }
+        }
+
+        return closest;
     }
 
     private void Update()
@@ -43,6 +93,9 @@ public class Sc_RippleManager : MonoBehaviour
 
     public void StartRipple(Sc_Point point, float strength)
     {
+        if (!CanStartRipple || point == null || Array.IndexOf(points, point) < 0)
+            return;
+
         //Debug.Log(
         //    $"Create Ripple : {point.name}\n" +
         //    $"Strength : {strength}"

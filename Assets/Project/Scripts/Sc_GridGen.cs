@@ -1,4 +1,3 @@
-using System.Drawing;
 using UnityEngine;
 
 public class Sc_GridGen : MonoBehaviour
@@ -7,195 +6,288 @@ public class Sc_GridGen : MonoBehaviour
     [SerializeField] private Transform cornerA;
     [SerializeField] private Transform cornerB;
     [SerializeField] private Transform pointsParent;
-
-    [Header("Prefab")]
     [SerializeField] private Sc_Point pointPrefab;
+    [SerializeField] private Sc_MeshSurface meshSurface;
+    [SerializeField] private Sc_RippleManager rippleManager;
 
     [Header("Grid")]
-    [SerializeField] private float spacing = 0.2f;
-
-    [Header("Ripple")]
-    [SerializeField] private Sc_Ripple ripple;
-
-    [Header("Surface")]
-    [SerializeField] private Sc_MeshSurface meshSurface;
-
-    [Space(30f)]
-
-    [Header("Debug")]
-    [SerializeField] private bool autoUpdateGrid = false;
+    [SerializeField, Min(0.001f)] private float spacing = 0.2f;
+    [SerializeField] private bool autoUpdateGrid;
     [SerializeField] private bool showGridInfo = true;
-
-    [Header("Debug Display")]
     [SerializeField] private bool showPoints = true;
 
+    [Header("Floor Projection")]
+    [SerializeField] private Camera projectionCamera;
+    [SerializeField, Min(0.01f)] private float projectionDepth = 14.05f;
+    [SerializeField, Min(0.01f)] private float projectionCameraHeight = 20f;
 
-    // フィールド境界情報
-    private float minX;
-    private float maxX;
-    private float minZ;
-    private float maxZ;
-    // グリッド情報
-    private float gridWidth;
-    private float gridDepth;
-    private int xCount;
-    private int zCount;
-    // 直前のコーナー位置
-    private Vector3 lastPosA;
-    private Vector3 lastPosB;
+    [Header("Manual Corner Offsets (X, Z in metres)")]
+    [Tooltip("The two offsets along each edge are averaged to keep the grid rectangular.")]
+    [SerializeField] private Vector2 lowerLeftOffset;
+    [SerializeField] private Vector2 lowerRightOffset;
+    [SerializeField] private Vector2 upperLeftOffset;
+    [SerializeField] private Vector2 upperRightOffset;
 
+    private struct GridLayout
+    {
+        public Vector3 Origin;
+        public float Spacing;
+        public int XCount;
+        public int ZCount;
 
-    //=====Unity=====
+        public Vector3 Size => new Vector3((XCount - 1) * Spacing, 0f, (ZCount - 1) * Spacing);
+
+        public bool Matches(GridLayout other)
+        {
+            return XCount == other.XCount && ZCount == other.ZCount
+                && Spacing == other.Spacing && Origin == other.Origin;
+        }
+    }
+
+    private const float ResizeSettleSeconds = 0.2f;
+
+    private Vector3 projectionCenter;
+    private GridLayout layout;
+    private Vector2Int lastViewportSize;
+    private float viewportSettlesAt;
+    private bool lastShowPoints;
 
     private void Start()
     {
-        GenerateGrid();
+        if (rippleManager == null)
+            rippleManager = GetComponentInChildren<Sc_RippleManager>();
 
-        lastPosA = cornerA.position;
-        lastPosB = cornerB.position;
-
-        if (showGridInfo)
+        if (cornerA == null || cornerB == null || pointsParent == null || pointPrefab == null)
         {
-            // デバッグ表示
-            Debug.Log(
-                $"Grid Bounds\n" +
-                $"X : {minX:F2} ～ {maxX:F2}\n" +
-                $"Z : {minZ:F2} ～ {maxZ:F2}\n" +
-                $"Size : {gridWidth:F2}m × {gridDepth:F2}m\n" +
-                $"Count : {xCount} × {zCount}"
-            );
-        }
-    }
-    private void Update()
-    {
-        UpdatePointVisibility();
-
-        if (!autoUpdateGrid)
+            Debug.LogError("Sc_GridGen: Assign both corners, PointsParent and the point prefab.", this);
+            enabled = false;
             return;
-
-        if (cornerA.position != lastPosA ||
-            cornerB.position != lastPosB)
-        {
-            GenerateGrid();
-
-            lastPosA = cornerA.position;
-            lastPosB = cornerB.position;
-
-            if (showGridInfo)
-            {
-                // デバッグ表示
-                Debug.Log(
-                    $"Grid Bounds\n" +
-                    $"X : {minX:F2} ～ {maxX:F2}\n" +
-                    $"Z : {minZ:F2} ～ {maxZ:F2}\n" +
-                    $"Size : {gridWidth:F2}m × {gridDepth:F2}m\n" +
-                    $"Count : {xCount} × {zCount}"
-                );
-            }
-
         }
 
-
+        projectionCenter = (cornerA.position + cornerB.position) * 0.5f;
+        projectionCenter.y = cornerA.position.y;
+        GenerateGrid();
     }
 
+    private void LateUpdate()
+    {
+        if (showPoints != lastShowPoints)
+            UpdatePointVisibility();
 
-    //=====Public=====
+        if (projectionCamera != null && !projectionCamera.isActiveAndEnabled)
+        {
+            SetRebuildPending(false);
+            return;
+        }
 
-    // グリッドを生成
+        if (projectionCamera != null || autoUpdateGrid)
+            GenerateGrid(waitForResize: true);
+    }
+
+    private void OnDisable()
+    {
+        SetRebuildPending(false);
+    }
+
     public void GenerateGrid()
     {
-        CalculateGridInfo();
-        ClearGrid();
-        CreatePoints();
-
-        // Point生成完了後にMeshを再構築
-        if (meshSurface != null)
-        {
-            meshSurface.RebuildFromPoints(pointsParent);
-        }
+        GenerateGrid(waitForResize: false);
     }
 
-    // 生成したPointを削除
-    public void ClearGrid()
+    private void GenerateGrid(bool waitForResize)
     {
-        //子供の数が0なら何もしない
-        if (pointsParent.childCount == 0)
-            return;
-
-        // 子供を逆順に削除
-        for (int i = pointsParent.childCount - 1; i >= 0; i--)
+        bool fitProjection = projectionCamera != null;
+        float aspect = 1f;
+        Vector3 a = cornerA.position;
+        Vector3 b = cornerB.position;
+        if (fitProjection)
         {
-            Destroy(pointsParent.GetChild(i).gameObject);
-        }
-
-
-    }
-
-
-    //=====Private=====
-
-    // グリッド情報を計算する
-    private void CalculateGridInfo()
-    {
-        minX = Mathf.Min(cornerA.position.x, cornerB.position.x);
-        maxX = Mathf.Max(cornerA.position.x, cornerB.position.x);
-
-        minZ = Mathf.Min(cornerA.position.z, cornerB.position.z);
-        maxZ = Mathf.Max(cornerA.position.z, cornerB.position.z);
-
-        gridWidth = maxX - minX;
-        gridDepth = maxZ - minZ;
-
-        xCount = Mathf.FloorToInt(gridWidth / spacing) + 1;
-        zCount = Mathf.FloorToInt(gridDepth / spacing) + 1;
-    }
-
-    // Pointを生成する
-    private void CreatePoints()
-    {
-        for (int z = 0; z < zCount; z++)
-        {
-            for (int x = 0; x < xCount; x++)
+            var viewportSize = new Vector2Int(projectionCamera.pixelWidth, projectionCamera.pixelHeight);
+            if (viewportSize.x <= 0 || viewportSize.y <= 0)
             {
-                float posX = minX + x * spacing;
-                float posZ = minZ + z * spacing;
-                
-                Vector3 pointPosition = new Vector3(
-                    posX,
-                    cornerA.position.y,
-                    posZ
-                    );
+                lastViewportSize = default;
+                SetRebuildPending(false);
+                return;
+            }
 
-                // Pointを生成
-                Sc_Point point = Instantiate(
-                    pointPrefab,
-                    pointPosition, 
-                    Quaternion.identity,
-                    pointsParent
-                    );
+            if (viewportSize != lastViewportSize)
+            {
+                lastViewportSize = viewportSize;
+                viewportSettlesAt = Time.unscaledTime + ResizeSettleSeconds;
+            }
 
-                point.Initialize(x, z);
+            aspect = (float)viewportSize.x / viewportSize.y;
+            if (!TryGetProjectionCorners(aspect, out a, out b))
+            {
+                SetRebuildPending(false);
+                FitProjectionCamera(aspect);
+                return;
             }
         }
 
+        GridLayout requested = CalculateLayout(a, b, fitProjection);
+        bool needsRebuild = !layout.Matches(requested);
+        if (needsRebuild && fitProjection && waitForResize && layout.XCount > 0 && Time.unscaledTime < viewportSettlesAt)
+        {
+            SetRebuildPending(true);
+            FitProjectionCamera(aspect);
+            return;
+        }
 
+        if (fitProjection)
+        {
+            cornerA.position = a;
+            cornerB.position = b;
+        }
+
+        if (needsRebuild)
+            RebuildGrid(requested);
+
+        if (fitProjection)
+            FitProjectionCamera(aspect);
+
+        SetRebuildPending(false);
+    }
+
+    public void ClearGrid()
+    {
+        if (rippleManager != null && rippleManager.HasActiveRipples)
+            return;
+
+        SetRebuildPending(true);
+        RemovePoints();
+        layout = default;
+
+        if (meshSurface != null)
+            meshSurface.RebuildFromPoints(pointsParent);
+        if (rippleManager != null)
+            rippleManager.SetGridPoints(pointsParent, System.Array.Empty<Sc_Point>());
+
+        SetRebuildPending(false);
+    }
+
+    private void SetRebuildPending(bool pending)
+    {
+        if (rippleManager != null)
+            rippleManager.SetGridChangePending(pending);
+    }
+
+    private void RebuildGrid(GridLayout requested)
+    {
+        if (rippleManager != null)
+            rippleManager.BeginGridRebuild();
+
+        RemovePoints();
+        Sc_Point[] points = CreatePoints(requested);
+        if (meshSurface != null)
+            meshSurface.RebuildFromPoints(pointsParent);
+
+        Physics.SyncTransforms();
+        layout = requested;
+        if (rippleManager != null)
+            rippleManager.SetGridPoints(pointsParent, points);
+
+        if (showGridInfo)
+            Debug.Log($"Grid: {layout.XCount} x {layout.ZCount}, {layout.Size.x:F2} x {layout.Size.z:F2} m", this);
+    }
+
+    private bool TryGetProjectionCorners(float aspect, out Vector3 a, out Vector3 b)
+    {
+        float halfDepth = projectionDepth * 0.5f;
+        float halfWidth = Mathf.Max(halfDepth * aspect, spacing * 0.5f);
+
+        float left = (lowerLeftOffset.x + upperLeftOffset.x) * 0.5f;
+        float right = (lowerRightOffset.x + upperRightOffset.x) * 0.5f;
+        float bottom = (lowerLeftOffset.y + lowerRightOffset.y) * 0.5f;
+        float top = (upperLeftOffset.y + upperRightOffset.y) * 0.5f;
+        float width = 2f * halfWidth + right - left;
+        float depth = projectionDepth + top - bottom;
+        a = projectionCenter + new Vector3(-halfWidth + left, 0f, -halfDepth + bottom);
+        b = projectionCenter + new Vector3(halfWidth + right, 0f, halfDepth + top);
+
+        return width >= spacing && depth >= spacing;
+    }
+
+    private GridLayout CalculateLayout(Vector3 a, Vector3 b, bool centerPoints)
+    {
+        float minX = Mathf.Min(a.x, b.x);
+        float minZ = Mathf.Min(a.z, b.z);
+        float width = Mathf.Abs(b.x - a.x);
+        float depth = Mathf.Abs(b.z - a.z);
+        int xCells = Mathf.FloorToInt(width / spacing + 0.0001f);
+        int zCells = Mathf.FloorToInt(depth / spacing + 0.0001f);
+
+        if (centerPoints)
+        {
+            minX += (width - xCells * spacing) * 0.5f;
+            minZ += (depth - zCells * spacing) * 0.5f;
+        }
+
+        return new GridLayout
+        {
+            Origin = new Vector3(minX, a.y, minZ),
+            Spacing = spacing,
+            XCount = xCells + 1,
+            ZCount = zCells + 1
+        };
+    }
+
+    private void FitProjectionCamera(float aspect)
+    {
+        if (layout.XCount == 0)
+            return;
+
+        Vector3 size = layout.Size;
+        Vector3 center = layout.Origin + size * 0.5f;
+        projectionCamera.transform.SetPositionAndRotation(
+            center + Vector3.up * projectionCameraHeight,
+            Quaternion.Euler(90f, 0f, 0f));
+        projectionCamera.orthographic = true;
+        projectionCamera.aspect = aspect;
+        projectionCamera.orthographicSize = Mathf.Max(
+            projectionDepth * 0.5f, Mathf.Max(size.z * 0.5f, size.x / (2f * aspect)));
+    }
+
+    private void RemovePoints()
+    {
+        for (int i = pointsParent.childCount - 1; i >= 0; i--)
+        {
+            Transform child = pointsParent.GetChild(i);
+            if (!child.TryGetComponent<Sc_Point>(out _))
+                continue;
+
+            child.gameObject.SetActive(false);
+            child.SetParent(null, false);
+            Destroy(child.gameObject);
+        }
+    }
+
+    private Sc_Point[] CreatePoints(GridLayout grid)
+    {
+        var points = new Sc_Point[grid.XCount * grid.ZCount];
+        for (int z = 0; z < grid.ZCount; z++)
+        {
+            for (int x = 0; x < grid.XCount; x++)
+            {
+                Vector3 position = grid.Origin + new Vector3(x * grid.Spacing, 0f, z * grid.Spacing);
+                Sc_Point point = Instantiate(pointPrefab, position, Quaternion.identity, pointsParent);
+                point.Initialize(x, z);
+                points[z * grid.XCount + x] = point;
+            }
+        }
+
+        UpdatePointVisibility();
+        return points;
     }
 
     private void UpdatePointVisibility()
     {
-        if (pointsParent == null)
-            return;
-
         foreach (Transform child in pointsParent)
         {
-            Renderer[] renderers =
-                child.GetComponentsInChildren<Renderer>();
-
-            foreach (Renderer renderer in renderers)
-            {
+            foreach (Renderer renderer in child.GetComponentsInChildren<Renderer>())
                 renderer.enabled = showPoints;
-            }
         }
-    }
 
+        lastShowPoints = showPoints;
+    }
 }

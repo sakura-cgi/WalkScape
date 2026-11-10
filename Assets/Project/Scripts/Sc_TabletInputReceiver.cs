@@ -102,6 +102,9 @@ public class Sc_TabletInputReceiver : MonoBehaviour
 
     private void TriggerRipple(TapData tap)
     {
+        if (!rippleManager.CanStartRipple)
+            return;
+
         Sc_Point[] points =
             pointsParent.GetComponentsInChildren<Sc_Point>();
 
@@ -128,23 +131,7 @@ public class Sc_TabletInputReceiver : MonoBehaviour
         // iPad上→UnityのmaxZ、下→minZ
         float targetZ = Mathf.Lerp(maxZ, minZ, Mathf.Clamp01(tap.y));
 
-        Sc_Point nearest = null;
-        float bestDistance = float.PositiveInfinity;
-
-        foreach (Sc_Point point in points)
-        {
-            Vector3 p = point.transform.position;
-            float distance = (p.x - targetX) * (p.x - targetX)
-                           + (p.z - targetZ) * (p.z - targetZ);
-
-            if (distance < bestDistance)
-            {
-                bestDistance = distance;
-                nearest = point;
-            }
-        }
-
-
+        Sc_Point nearest = rippleManager.FindClosestPointXZ(targetX, targetZ);
         if (nearest != null)
         {
             // 接触時間の設定（秒）

@@ -8,6 +8,7 @@ Shader "WalkScape/Water URP"
         _WhiteColor ("White Light", Color) = (0.85, 1.0, 1.0, 1)
 
         _Alpha ("Transparency", Range(0.05, 1)) = 0.78
+        _SlopeAlphaStrength ("Slope Alpha Strength", Range(0, 1)) = 0.35
 
         _FresnelPower ("Fresnel Power", Range(0.5, 8)) = 3
         _FresnelStrength ("Fresnel Strength", Range(0, 2)) = 0.8
@@ -19,6 +20,10 @@ Shader "WalkScape/Water URP"
         _ContourScale ("Contour Scale", Range(1, 80)) = 18
         _ContourWidth ("Contour Width", Range(0.01, 0.45)) = 0.08
         _ContourStrength ("Contour Brightness", Range(0, 3)) = 0.8
+
+        [Header(Grid Overlay)]
+        [Toggle(_GRID_LINES)] _ShowGrid ("Show Grid Lines", Float) = 0
+        _GridOpacity ("Grid Opacity", Range(0, 1)) = 0.25
     }
 
     SubShader
@@ -43,6 +48,8 @@ Shader "WalkScape/Water URP"
             HLSLPROGRAM
             #pragma vertex Vert
             #pragma fragment Frag
+            #pragma multi_compile_instancing
+            #pragma multi_compile_local _ _GRID_LINES
 
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
 
@@ -52,6 +59,7 @@ Shader "WalkScape/Water URP"
                 half4 _WhiteColor;
 
                 float _Alpha;
+                float _SlopeAlphaStrength;
                 float _FresnelPower;
                 float _FresnelStrength;
 
@@ -62,12 +70,17 @@ Shader "WalkScape/Water URP"
                 float _ContourScale;
                 float _ContourWidth;
                 float _ContourStrength;
+                float _GridOpacity;
             CBUFFER_END
 
             struct Attributes
             {
                 float4 positionOS : POSITION;
                 float3 normalOS : NORMAL;
+                UNITY_VERTEX_INPUT_INSTANCE_ID
+                #if defined(_GRID_LINES)
+                    float2 gridUV : TEXCOORD0;
+                #endif
             };
 
             struct Varyings
@@ -76,11 +89,17 @@ Shader "WalkScape/Water URP"
                 float3 positionWS : TEXCOORD0;
                 float3 normalWS : TEXCOORD1;
                 float3 viewDirWS : TEXCOORD2;
+                UNITY_VERTEX_OUTPUT_STEREO
+                #if defined(_GRID_LINES)
+                    float2 gridUV : TEXCOORD3;
+                #endif
             };
 
             Varyings Vert(Attributes input)
             {
                 Varyings output;
+                UNITY_SETUP_INSTANCE_ID(input);
+                UNITY_INITIALIZE_VERTEX_OUTPUT_STEREO(output);
 
                 VertexPositionInputs pos =
                     GetVertexPositionInputs(input.positionOS.xyz);
@@ -93,11 +112,16 @@ Shader "WalkScape/Water URP"
                 output.viewDirWS =
                     GetWorldSpaceViewDir(pos.positionWS);
 
+                #if defined(_GRID_LINES)
+                    output.gridUV = input.gridUV;
+                #endif
+
                 return output;
             }
 
             half4 Frag(Varyings input) : SV_Target
             {
+                UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(input);
                 float3 N = normalize(input.normalWS);
                 float3 V = normalize(input.viewDirWS);
 
@@ -108,6 +132,15 @@ Shader "WalkScape/Water URP"
                     _DeepColor.rgb,
                     facing * 0.55
                 );
+
+                #if defined(_GRID_LINES)
+                    float2 gridDistance = abs(frac(input.gridUV + 0.5) - 0.5);
+                    float2 gridFootprint = max(fwidth(input.gridUV), 0.0001);
+                    float2 gridLines = 1.0 - smoothstep(0.015, 0.015 + gridFootprint, gridDistance);
+                    gridLines *= 1.0 - smoothstep(0.25, 0.5, gridFootprint);
+                    float gridBlend = max(gridLines.x, gridLines.y) * saturate(_GridOpacity);
+                    water = lerp(water, _WhiteColor.rgb, gridBlend);
+                #endif
 
                 // 視線角度による縁の明るさ
                 float fresnel = pow(
@@ -131,11 +164,17 @@ Shader "WalkScape/Water URP"
                 float contourDistance =
                     abs(frac(contourPhase) - 0.5);
 
+                // Filter thin contours in screen space and converge to their average
+                // coverage when several contour periods fit inside a pixel.
+                float contourFootprint = fwidth(contourPhase);
+                float contourEdge = _ContourWidth + 0.02;
+                float contourHalfTransition = max(0.02, 0.5 * contourFootprint);
                 float contour = 1.0 - smoothstep(
-                    _ContourWidth,
-                    _ContourWidth + 0.04,
+                    contourEdge - contourHalfTransition,
+                    contourEdge + contourHalfTransition,
                     contourDistance
                 );
+                contour = lerp(contour, 2.0 * contourEdge, smoothstep(0.5, 1.0, contourFootprint));
 
                 // 急な斜面を中心に筋を強調
                 float lineMask = contour * slopeMask;
@@ -152,11 +191,8 @@ Shader "WalkScape/Water URP"
                     highlight
                 );
 
-                // 白い筋のある箇所は少し不透明にする
-                float alpha = saturate(
-                    _Alpha + lineMask * 0.15
-                );
-
+                float slopeCoverage = smoothstep(0.0, 0.5, slope);
+                float alpha = saturate(_Alpha) * lerp(1.0 - saturate(_SlopeAlphaStrength), 1.0, slopeCoverage);
                 return half4(color, alpha);
             }
             ENDHLSL
