@@ -45,8 +45,8 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Sc_Ripple
   waveSpeed: 1
-  amplitude: 2
-  frequency: 0.5
+  amplitude: 1
+  frequency: -0.5
   decay: 0.3
   stopThreshold: 0.005
   distanceDecay: 0.3
