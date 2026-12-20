@@ -123,7 +123,7 @@ GameObject:
   - component: {fileID: 2131880554946600087}
   - component: {fileID: 6532814349534755537}
   m_Layer: 0
-  m_Name: Pre_Point
+  m_Name: PF_Point
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0

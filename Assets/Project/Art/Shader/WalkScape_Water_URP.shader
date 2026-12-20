@@ -1,5 +1,5 @@
 
-Shader "WalkScape/Water URP"
+Shader "WalkScape/Water Refraction URP"
 {
     Properties
     {
@@ -24,6 +24,10 @@ Shader "WalkScape/Water URP"
         [Header(Grid Overlay)]
         [Toggle(_GRID_LINES)] _ShowGrid ("Show Grid Lines", Float) = 0
         _GridOpacity ("Grid Opacity", Range(0, 1)) = 0.25
+
+        [Header(Refraction)]
+        _RefractionStrength ("Refraction Strength", Range(0, 0.1)) = 0.02
+        _RefractionTint ("Refraction Tint", Range(0, 1)) = 0.35
     }
 
     SubShader
@@ -52,6 +56,7 @@ Shader "WalkScape/Water URP"
             #pragma multi_compile_local _ _GRID_LINES
 
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DeclareOpaqueTexture.hlsl"
 
             CBUFFER_START(UnityPerMaterial)
                 half4 _WaterColor;
@@ -71,6 +76,9 @@ Shader "WalkScape/Water URP"
                 float _ContourWidth;
                 float _ContourStrength;
                 float _GridOpacity;
+
+                float _RefractionStrength;
+                float _RefractionTint;
             CBUFFER_END
 
             struct Attributes
@@ -124,6 +132,16 @@ Shader "WalkScape/Water URP"
                 UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(input);
                 float3 N = normalize(input.normalWS);
                 float3 V = normalize(input.viewDirWS);
+
+                // 現在のピクセルのスクリーン座標
+                float2 screenUV = GetNormalizedScreenSpaceUV(input.positionCS);
+                // 水面法線をカメラ基準の方向へ変換
+                float3 normalVS = TransformWorldToViewDir(N, true);
+                // 法線の傾斜から背景のずれ量を計算
+                float2 distortion = normalVS.xy * _RefractionStrength;
+                // ずらした座標で背景を取得
+                float2 refractedUV = saturate(screenUV + distortion);
+                half3 refractedScene = SampleSceneColor(refractedUV);
 
                 // 青緑の水面
                 float facing = saturate(abs(N.y));
@@ -193,7 +211,12 @@ Shader "WalkScape/Water URP"
 
                 float slopeCoverage = smoothstep(0.0, 0.5, slope);
                 float alpha = saturate(_Alpha) * lerp(1.0 - saturate(_SlopeAlphaStrength), 1.0, slopeCoverage);
-                return half4(color, alpha);
+                half3 finalColor = lerp(
+                    refractedScene,
+                    color,
+                    saturate(alpha * _RefractionTint)
+                    );
+                    return half4(finalColor, 1.0);
             }
             ENDHLSL
         }

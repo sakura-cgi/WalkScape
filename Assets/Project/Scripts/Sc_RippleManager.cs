@@ -11,6 +11,10 @@ public class Sc_RippleManager : MonoBehaviour
     [Header("Ripple")]
     [SerializeField] private Sc_Ripple ripplePrefab;
 
+    [Header("Sparkle")]
+    [SerializeField]
+    private Sc_SparkleManager sparkleManager;
+
     private List<Sc_Ripple> ripples = new List<Sc_Ripple>();
 
     private Sc_Point[] points = Array.Empty<Sc_Point>();
@@ -40,6 +44,11 @@ public class Sc_RippleManager : MonoBehaviour
 
         ripples.Clear();
         points = Array.Empty<Sc_Point>();
+
+        if (sparkleManager != null)
+        {
+            sparkleManager.ClearSparkles();
+        }
     }
 
     public void SetGridPoints(Transform parent, Sc_Point[] gridPoints)
@@ -114,6 +123,15 @@ public class Sc_RippleManager : MonoBehaviour
 
         ripple.Initialize(pointsParent, this);
         ripple.StartRipple(point, strength);
+
+        if (sparkleManager != null)
+        {
+            sparkleManager.StartSparkle(
+                point.transform.position,
+                strength,
+                ripple.WaveSpeed
+            );
+        }
     }
 
     public void RemoveRipple(Sc_Ripple ripple)

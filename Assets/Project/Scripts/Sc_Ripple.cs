@@ -38,6 +38,8 @@ public class Sc_Ripple : MonoBehaviour
     private Dictionary<Sc_Point, float> arrivalTimes
         = new Dictionary<Sc_Point, float>();
 
+    public float WaveSpeed => waveSpeed;
+
 
 
     //=====Unity=====

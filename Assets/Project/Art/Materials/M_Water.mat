@@ -8,7 +8,7 @@ Material:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_Name: M_Water
-  m_Shader: {fileID: 4800000, guid: 9475e3b53a5cfe74ca4e4fe7ad92bd32, type: 3}
+  m_Shader: {fileID: 4800000, guid: efc634bf7c8d05c48afbbae741c64086, type: 3}
   m_Parent: {fileID: 0}
   m_ModifiedSerializedProperties: 0
   m_ValidKeywords: []
@@ -83,7 +83,7 @@ Material:
     m_Ints: []
     m_Floats:
     - _AddPrecomputedVelocity: 0
-    - _Alpha: 0.78
+    - _Alpha: 0.871
     - _AlphaClip: 0
     - _AlphaToMask: 0
     - _Blend: 0
@@ -113,6 +113,7 @@ Material:
     - _QueueOffset: 0
     - _ReceiveShadows: 1
     - _ShowGrid: 0
+    - _SlopeAlphaStrength: 0.35
     - _SlopeSoftness: 0.12
     - _SlopeStrength: 1.2
     - _SlopeThreshold: 0.25
